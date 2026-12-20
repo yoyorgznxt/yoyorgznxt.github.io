@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>孟德尔第二定律 · 自由组合 · 互动演示</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: linear-gradient(150deg, #f4f8df 0%, #e6f1c8 100%);
+      font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      color: #2d3e1f;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      border-radius: 3rem 3rem 2rem 2rem;
+      box-shadow: 0 25px 40px -15px rgba(60, 80, 20, 0.4), 0 0 0 2px #d8e2b0 inset;
+      padding: 2rem 2rem 2.5rem;
+      max-width: 1160px;
+      width: 100%;
+      border: 1px solid #f0f7d0;
+    }
+
+    h1 {
+      font-size: 2.3rem;
+      font-weight: 600;
+      text-align: center;
+      color: #2e5c1e;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    h1 span {
+      background: #5b8c3e;
+      color: #f4ffe0;
+      font-size: 1.1rem;
+      padding: 0.2rem 1rem;
+      border-radius: 40px;
+      font-weight: 400;
+      box-shadow: 0 4px 8px #b3d18b;
+    }
+
+    .subhead {
+      text-align: center;
+      font-size: 1.1rem;
+      color: #3f5e2a;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+      border-bottom: 2px dashed #bed6a0;
+      padding-bottom: 0.8rem;
+    }
+
+    /* 实验路线条 */
+    .intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .intro .step {
+      background: #eef6da;
+      border: 1px solid #c2d99c;
+      border-radius: 22px;
+      padding: 0.7rem 1rem;
+      font-size: 0.95rem;
+      color: #2f5516;
+      text-align: center;
+      flex: 1 1 200px;
+      box-shadow: 0 6px 10px -6px #93b06a;
+    }
+
+    .intro .step b { color: #1d3e07; }
+
+    .intro .arrow {
+      align-self: center;
+      font-size: 1.8rem;
+      color: #7fa34b;
+      flex: 0 0 auto;
+    }
+
+    /* 工作区双栏 */
+    .workspace {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.4rem;
+      align-items: flex-start;
+    }
+
+    .panel {
+      flex: 1 1 430px;
+      min-width: 320px;
+      background: #f8fcec;
+      border-radius: 2rem;
+      padding: 1.4rem 1.3rem;
+      border: 2px solid #cfe2b0;
+      box-shadow: 0 10px 20px -8px #b0c98b inset;
+    }
+
+    .panel h2 {
+      font-size: 1.3rem;
+      color: #2b4f16;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ---------- 棋盘格 ---------- */
+    #punnett {
+      display: grid;
+      grid-template-columns: 52px repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 0.9rem;
+    }
+
+    .gamete-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-weight: 700;
+      padding: 6px 2px;
+      background: #dcebc0;
+      color: #2c5013;
+      border: 1px dashed #9dbd74;
+    }
+
+    .gamete-label.head { background: #cfe3ac; }
+    .gamete-label.row { background: #e8f2cf; }
+
+    .pcell {
+      background: #ffffff;
+      border: 2px solid #d5e5b8;
+      border-radius: 14px;
+      min-height: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.18s;
+      position: relative;
+    }
+
+    .pcell:hover { transform: scale(1.04); border-color: #7fa34b; box-shadow: 0 6px 10px -6px #7fa34b; }
+
+    .pcell.active { border-color: #3f6b22; box-shadow: 0 0 0 3px #a8c97b; }
+
+    .pcell.hl { outline: 3px solid #ffd54f; }
+
+    .pcell .geno { font-size: 0.78rem; font-weight: 600; color: #33581b; letter-spacing: 0.5px; }
+
+    .mini-pea {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: inset -3px -4px 5px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.2);
+      background: #f5d742;
+    }
+    .mini-pea.w {
+      border-radius: 55% 45% 60% 40% / 45% 60% 40% 55%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4), transparent 45%), #d9c04a;
+    }
+
+    /* 详情窗 */
+    .detail {
+      background: #eef7dd;
+      border-radius: 20px;
+      padding: 0.9rem 1rem;
+      font-size: 0.95rem;
+      color: #2d4f16;
+      min-height: 62px;
+      border: 1px solid #c3db9e;
+    }
+
+    .detail .big-pea {
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      display: inline-block;
+      vertical-align: middle;
+      margin: 0 0.6rem 0 0.2rem;
+      box-shadow: inset -6px -8px 12px rgba(0,0,0,0.18), 0 4px 6px rgba(0,0,0,0.25);
+    }
+    .detail .big-pea.w {
+      border-radius: 55% 45% 60% 40% / 45% 60% 40% 55%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4), transparent 45%), #d9c04a;
+    }
+
+    .tip { font-size: 0.8rem; color: #7b9666; margin-top: 0.5rem; text-align: center; }
+
+    /* ---------- 控制区 ---------- */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .controls input[type="range"] {
+      flex: 1 1 130px;
+      accent-color: #5b8c3e;
+      cursor: pointer;
+    }
+
+    .controls .value {
+      background: #fff;
+      border: 1px solid #aac78a;
+      border-radius: 20px;
+      padding: 0.1rem 0.7rem;
+      font-weight: 700;
+      min-width: 2rem;
+      text-align: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #5b8c3e;
+      color: #f2ffe0;
+      border: none;
+      border-radius: 40px;
+      padding: 0.45rem 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #3c6327;
+      transition: all 0.12s;
+    }
+    button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #3c6327; }
+    button:active { transform: translateY(1px); box-shadow: 0 2px 0 #3c6327; }
+    button.alt { background: #a8c97b; color: #1f3b0b; box-shadow: 0 4px 0 #71964e; }
+    button.alt:hover { box-shadow: 0 6px 0 #71964e; }
+    button.danger { background: #c98f3e; box-shadow: 0 4px 0 #8a5f24; }
+    button.danger:hover { box-shadow: 0 6px 0 #8a5f24; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* 计数器 */
+    .counters { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.1rem; }
+
+    .counter-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: #f3f9e4;
+      border: 1px solid #d3e4b4;
+      border-radius: 16px;
+      padding: 0.35rem 0.7rem;
+      cursor: default;
+      font-size: 0.92rem;
+    }
+
+    .dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      box-shadow: inset -2px -3px 4px rgba(0,0,0,0.15);
+      flex: 0 0 auto;
+    }
+    .dot.w { border-radius: 55% 45% 60% 40% / 45% 60% 40% 55%; }
+
+    .counter-row .name { font-weight: 700; color: #2c4f15; flex: 1 1 auto; }
+    .counter-row .cnt { font-weight: 700; color: #1d3e07; min-width: 2.3rem; text-align: right; }
+    .counter-row .pct { color: #6b8a4b; font-size: 0.85rem; min-width: 3rem; text-align: right; }
+
+    /* 柱状图 */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 1.2rem;
+      background: #eef6da;
+      border-radius: 22px;
+      padding: 1.1rem 1rem 0.8rem;
+      min-height: 220px;
+      border: 2px solid #d5e5b8;
+    }
+
+    .bar-wrap { display: flex; flex-direction: column; align-items: center; width: 84px; }
+
+    .bar-holder {
+      position: relative;
+      height: 170px;
+      width: 92px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .bar {
+      width: 56px;
+      background: linear-gradient(0deg, #558b2f, #80b04a);
+      border-radius: 14px 14px 6px 6px;
+      transition: height 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+      box-shadow: 0 6px 10px -4px #416b1e;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 4px;
+    }
+
+    .bar .count-label {
+      position: absolute;
+      top: -26px;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #1d3e07;
+      white-space: nowrap;
+    }
+
+    .expected {
+      position: absolute;
+      width: 100%;
+      border-top: 2px dashed #98a86a;
+      pointer-events: none;
+      transition: bottom 0.5s;
+    }
+
+    .bar-label { margin-top: 10px; font-weight: 600; color: #2a4d12; font-size: 0.85rem; text-align: center; }
+
+    /* 比例横幅 */
+    .ratio-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      margin-top: 0.9rem;
+      background: #e9f3d4;
+      border-radius: 40px;
+      padding: 0.6rem 1rem;
+      font-weight: 700;
+      color: #3f6b22;
+      border: 1px solid #b9d49b;
+      font-size: 0.95rem;
+    }
+    .ratio-banner .theo { background: #fff; padding: 0.1rem 0.7rem; border-radius: 30px; }
+
+    /* 豌豆田 */
+    .pea-garden {
+      margin-top: 1rem;
+      background: #fbf8e8;
+      border: 2px solid #dcd3a5;
+      border-radius: 26px;
+      padding: 1rem;
+      min-height: 84px;
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 6px 10px;
+      box-shadow: 0 12px 20px -10px #b7ad7d inset;
+    }
+
+    .pea {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: inset -4px -6px 8px rgba(0,0,0,0.18), 0 3px 4px rgba(0,0,0,0.25);
+      background: #f5d742;
+      transition: transform 0.25s;
+    }
+    .pea:hover { transform: scale(1.35) rotate(10deg); }
+    .pea.w {
+      border-radius: 55% 45% 60% 40% / 45% 60% 40% 55%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4), transparent 45%), #d9c04a;
+    }
+
+    .garden-empty {
+      color: #9fb183;
+      font-size: 0.9rem;
+      margin: auto;
+    }
+
+    /* 结论 */
+    .conclusion {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 1.6rem;
+    }
+
+    .fact-card {
+      background: #ffffffd6;
+      padding: 1.1rem 1rem;
+      border-radius: 2rem;
+      flex: 1 1 180px;
+      text-align: center;
+      border: 1px solid #cfe2b0;
+      box-shadow: 0 8px 14px -10px #6b8c46;
+    }
+    .fact-card .emoji-big { font-size: 2.2rem; line-height: 1; margin-bottom: 0.3rem; }
+    .fact-card h3 { font-size: 1.15rem; color: #284d10; border-bottom: 2px dotted #b9d49b; padding-bottom: 0.4rem; margin-bottom: 0.5rem; }
+    .fact-card p { font-size: 0.92rem; color: #34581e; line-height: 1.5; }
+
+    footer { margin-top: 1.3rem; font-size: 0.8rem; color: #6b8a4b; text-align: center; }
+
+    @media (max-width: 650px) {
+      body { padding: 1rem 0.4rem; }
+      .card { padding: 1.4rem 0.9rem; }
+      h1 { font-size: 1.7rem; }
+      .bar-wrap { width: 70px; }
+      .bar-holder { width: 76px; }
+      .bar { width: 46px; }
+      #punnett { grid-template-columns: 44px repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🧬 孟德尔第二定律 <span>自由组合定律</span></h1>
+    <div class="subhead">— 双因子杂交 · 配子独立分配 · F₂ 表型 9 : 3 : 3 : 1 —</div>
+
+    <div class="intro">
+      <div class="step"><b>P&nbsp;亲本</b><br>黄色圆粒(YYRR) ✕ 绿色皱粒(yyrr)</div>
+      <div class="arrow">➜</div>
+      <div class="step"><b>F₁</b><br>全部为 黄色圆粒 (YyRr)</div>
+      <div class="arrow">✕</div>
+      <div class="step"><b>F₁ 自交</b><br>产生 4 种配子：YR、Yr、yR、yr</div>
+    </div>
+
+    <div class="workspace">
+      <!-- 左：棋盘格 -->
+      <section class="panel">
+        <h2>🔲 棋盘格（配子组合）</h2>
+        <div id="punnett"></div>
+        <div class="detail" id="detail">👆 点击任意格子，查看它的基因型与表型</div>
+        <p class="tip">行 = 雄配子 (YR/Yr/yR/yr)，列 = 雌配子 —— 点击格子查看详情</p>
+      </section>
+
+      <!-- 右：群体模拟 -->
+      <section class="panel">
+        <h2>🧪 F₂ 群体模拟</h2>
+        <div class="controls">
+          <label for="pop" style="font-weight:600;color:#2c4f15;">F₂ 数量</label>
+          <input type="range" id="pop" min="0" max="400" value="64">
+          <span class="value" id="popVal">64</span>
+          <button id="btnReseed">🎲 重摇</button>
+          <button id="btnOne" class="alt">＋1 豌豆</button>
+          <button id="btnClear" class="danger">清空</button>
+        </div>
+
+        <div class="counters" id="counters"></div>
+
+        <div class="bar-chart" id="barChart"></div>
+
+        <div class="ratio-banner" id="ratioBanner"></div>
+
+        <div class="pea-garden" id="garden"></div>
+      </section>
+    </div>
+
+    <div class="conclusion">
+      <div class="fact-card">
+        <div class="emoji-big">🍙</div>
+        <h3>独立分配</h3>
+        <p>非等位基因在形成配子时相互独立、彼此自由组合，产生 4 种配子且比例相等 (1:1:1:1)。</p>
+      </div>
+      <div class="fact-card">
+        <div class="emoji-big">🧮</div>
+        <h3>9 : 3 : 3 : 1</h3>
+        <p>F₂ 表型：黄圆 9 : 黄皱 3 : 绿圆 3 : 绿皱 1 —— 是 3:1 × 3:1 的独立乘积。</p>
+      </div>
+      <div class="fact-card">
+        <div class="emoji-big">🔬</div>
+        <h3>基因型组成</h3>
+        <p>(YY:Yy:yy)=1:2:1 × (RR:Rr:rr)=1:2:1，两对相对性状同时传递且互不影响。</p>
+      </div>
+    </div>
+
+    <footer>🧪 孟德尔 1866《植物杂交实验》 · 自由组合定律互动演示</footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- 基础信息 ----------
+      const GAMETES = ['YR', 'Yr', 'yR', 'yr']; // [颜色基因, 形状基因]，每对独立组合
+
+      const PHENO = [
+        { name: '黄色圆粒', gene: 'Y_R_', color: '#f5d742', w: false, n: '9' },
+        { name: '黄色皱粒', gene: 'Y_rr', color: '#d9c04a', w: true,  n: '3' },
+        { name: '绿色圆粒', gene: 'yyR_', color: '#7cb342', w: false, n: '3' },
+        { name: '绿色皱粒', gene: 'yyrr', color: '#6a9c37', w: true,  n: '1' }
+      ];
+
+      // ---------- 工具 ----------
+      function el(tag, cls, text) {
+        const d = document.createElement(tag);
+        if (cls) d.className = cls;
+        if (text != null) d.textContent = text;
+        return d;
+      }
+
+      // 将两个等位基因规范化显示（显性大写在前）
+      function pairAlleles(a, b) {
+        return [a, b].sort().join('');
+      }
+
+      // 由基因型判定表型：0=黄圆 1=黄皱 2=绿圆 3=绿皱
+      function phenotypeOf(genotype) {
+        const hasY = genotype.includes('Y');
+        const hasR = genotype.includes('R');
+        if (hasY && hasR) return 0;
+        if (hasY) return 1;
+        if (hasR) return 2;
+        return 3;
+      }
+
+      // ---------- 棋盘格 ----------
+      const rowsGeno = [];   // rowsGeno[i][j] = 基因型
+      const rowsPheno = [];  // rowsPheno[i][j] = 表型
+
+      function buildPunnett() {
+        const box = document.getElementById('punnett');
+
+        box.appendChild(el('div', 'gamete-label', '♂ / ♀'));
+        for (const g of GAMETES) {
+          const l = el('div', 'gamete-label head', g);
+          l.title = '雄配子 / 雌配子 · ' + g;
+          box.appendChild(l);
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const rl = el('div', 'gamete-label row', GAMETES[i]);
+          rl.title = '配子类型：' + GAMETES[i];
+          box.appendChild(rl);
+
+          rowsGeno.push([]);
+          rowsPheno.push([]);
+          for (let j = 0; j < 4; j++) {
+            const g1 = GAMETES[i][0], g2 = GAMETES[i][1];
+            const g3 = GAMETES[j][0], g4 = GAMETES[j][1];
+            const gen = pairAlleles(g1, g3) + pairAlleles(g2, g4);
+            const ph = phenotypeOf(gen);
+
+            rowsGeno[i][j] = gen;
+            rowsPheno[i][j] = ph;
+
+            const cell = el('div', 'pcell');
+            cell.dataset.pheno = ph;
+
+            const pea = el('span', 'mini-pea' + (PHENO[ph].w ? ' w' : ''));
+            pea.style.background = PHENO[ph].color;
+            cell.appendChild(pea);
+            cell.appendChild(el('div', 'geno', gen));
+
+            cell.addEventListener('click', () => {
+              showDetail(i, j, gen, ph, cell);
+            });
+            box.appendChild(cell);
+          }
+        }
+      }
+
+      function showDetail(i, j, gen, ph, cell) {
+        document.querySelectorAll('.pcell.active').forEach(c => c.classList.remove('active'));
+        if (cell) cell.classList.add('active');
+
+        const d = document.getElementById('detail');
+        const meta = PHENO[ph];
+        d.innerHTML =
+          '<span class="big-pea' + (meta.w ? ' w' : '') + '" style="background:' + meta.color + ';"></span>' +
+          '<b>' + meta.name + '</b>（' + meta.gene + '）' +
+          ' · 基因型 <b>' + gen + '</b>' +
+          ' · 配子 ' + GAMETES[i] + ' + ' + GAMETES[j] +
+          ' · 概率 <b>1/16</b> · 占 F₂ <b>' + meta.n + '/16</b>';
+      }
+
+      // ---------- 状态与模拟 ----------
+      let offspring = [];  // 表型索引数组
+
+      function rollOffspring() {
+        const r = Math.floor(Math.random() * 4);
+        const c = Math.floor(Math.random() * 4);
+        return rowsPheno[r][c];
+      }
+
+      function reseed(n) {
+        offspring = [];
+        for (let i = 0; i < n; i++) offspring.push(rollOffspring());
+        render();
+      }
+
+      // ---------- 渲染 ----------
+      const gardenEl = document.getElementById('garden');
+      const countersEl = document.getElementById('counters');
+      const chartEl = document.getElementById('barChart');
+      const bannerEl = document.getElementById('ratioBanner');
+
+      function countsOf() {
+        const c = [0, 0, 0, 0];
+        for (const p of offspring) c[p]++;
+        return c;
+      }
+
+      function render() {
+        const cnt = countsOf();
+        const N = offspring.length;
+
+        document.getElementById('popVal').textContent = N;
+        document.getElementById('pop').value = N;
+        document.getElementById('btnReseed').disabled = N === 0;
+        document.getElementById('btnClear').disabled = N === 0;
+
+        renderCounters(cnt, N);
+        renderBars(cnt, N);
+        renderBanner(cnt, N);
+        renderGarden(N);
+      }
+
+      function renderCounters(cnt, N) {
+        countersEl.innerHTML = '';
+        PHENO.forEach((m, i) => {
+          const row = el('div', 'counter-row');
+          row.dataset.pheno = i;
+          const dot = el('span', 'dot' + (m.w ? ' w' : ''));
+          dot.style.background = m.color;
+          row.appendChild(dot);
+          row.appendChild(el('span', 'name', m.name + '  (' + m.gene + ')'));
+          row.appendChild(el('span', 'cnt', cnt[i]));
+          row.appendChild(el('span', 'pct', (N ? (cnt[i] / N * 100).toFixed(1) : '0.0') + '%'));
+          row.addEventListener('mouseenter', () => highlightCells(i));
+          row.addEventListener('mouseleave', () => highlightCells(-1));
+          countersEl.appendChild(row);
+        });
+      }
+
+      function highlightCells(ph) {
+        document.querySelectorAll('.pcell').forEach(c => {
+          c.classList.toggle('hl', ph >= 0 && parseInt(c.dataset.pheno) === ph);
+        });
+      }
+
+      function renderBars(cnt, N) {
+        chartEl.innerHTML = '';
+        const maxC = Math.max.apply(null, cnt.concat([1]));
+        PHENO.forEach((m, i) => {
+          const wrap = el('div', 'bar-wrap');
+
+          const holder = el('div', 'bar-holder');
+          const bar = el('div', 'bar');
+          bar.appendChild(el('span', 'count-label', cnt[i]));
+          holder.appendChild(bar);
+
+          // 期望值虚线：理论占比 * N，与实测同一标尺
+          const exp = N * (parseInt(m.n) / 16);
+          if (N > 0) {
+            const mark = el('div', 'expected');
+            mark.style.bottom = Math.max(0, (exp / maxC) * 168) + 'px';
+            holder.appendChild(mark);
+          }
+          wrap.appendChild(holder);
+          wrap.appendChild(el('div', 'bar-label', m.name.replace('黄色', '黄').replace('绿色', '绿')));
+
+          chartEl.appendChild(wrap);
+          // 触发高度过渡动画
+          requestAnimationFrame(() => {
+            bar.style.height = (cnt[i] > 0 ? Math.max(6, (cnt[i] / maxC) * 165) : 4) + 'px';
+          });
+        });
+      }
+
+      function renderBanner(cnt, N) {
+        if (N === 0) {
+          bannerEl.innerHTML = '🫛 还没有豌豆 —— 用滑块“播种”吧';
+          return;
+        }
+        const min = Math.min.apply(null, cnt.filter(v => v > 0)) || 1;
+        const ratio = cnt.map(v => (v / min).toFixed(1));
+        bannerEl.innerHTML =
+          '📊 实测 ' + cnt.join(' : ') +
+          ' &nbsp;|&nbsp; 简化比 ≈ <b>' + ratio.join(' : ') + '</b>' +
+          ' &nbsp;<span class="theo">理论 9 : 3 : 3 : 1</span>';
+      }
+
+      function renderGarden(N) {
+        gardenEl.innerHTML = '';
+        if (N === 0) {
+          gardenEl.appendChild(el('span', 'garden-empty', '🌟 花园空空如也……'));
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        for (const p of offspring) {
+          const pea = el('span', 'pea' + (PHENO[p].w ? ' w' : ''));
+          pea.style.background = PHENO[p].color;
+          pea.title = PHENO[p].name;
+          frag.appendChild(pea);
+        }
+        gardenEl.appendChild(frag);
+      }
+
+      // ---------- 控件事件 ----------
+      const slider = document.getElementById('pop');
+      const btnReseed = document.getElementById('btnReseed');
+      const btnOne = document.getElementById('btnOne');
+      const btnClear = document.getElementById('btnClear');
+
+      let dragTimer = null;
+      slider.addEventListener('input', function () {
+        clearTimeout(dragTimer);
+        dragTimer = setTimeout(() => reseed(parseInt(this.value, 10)), 60);
+      });
+
+      btnReseed.addEventListener('click', () => reseed(offspring.length));
+      btnOne.addEventListener('click', () => reseed(offspring.length + 1));
+      btnClear.addEventListener('click', () => reseed(0));
+
+      // ---------- 初始化 ----------
+      buildPunnett();
+      reseed(64);
+    })();
+  </script>
+</body>
+</html>
